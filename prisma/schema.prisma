@@ -1,0 +1,126 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// نقش‌های کاربر در سیستم
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+// جدول کاربران (مدیر، معلم، دانش‌آموز)
+model User {
+  id          String   @id @default(cuid())
+  nationalId  String   @unique
+  name        String
+  family      String
+  password    String
+  role        Role     @default(STUDENT)
+  createdAt   DateTime @default(now())
+
+  // رابطه با کلاس (هر دانش‌آموز یک کلاس)
+  classId     String?
+  class       Class?   @relation("StudentClasses", fields: [classId], references: [id])
+
+  // روابط دیگر
+  teacherClasses Class[]      @relation("TeacherClasses")
+  courses        Course[]
+  attendances    Attendance[]
+  quizResults    QuizResult[]
+}
+
+// جدول کلاس‌ها
+model Class {
+  id        String @id @default(cuid())
+  name      String
+  
+  teacherId String?
+  teacher   User?  @relation("TeacherClasses", fields: [teacherId], references: [id])
+  
+  // ✅ این خط را برای تکمیل رابطه اضافه کنید:
+  students  User[] @relation("StudentClasses") 
+  
+  courses   Course[]
+}
+
+// جدول دروس
+model Course {
+  id      String @id @default(cuid())
+  title   String 
+  
+  classId String
+  class   Class  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  
+  teacherId String?
+  teacher   User?  @relation(fields: [teacherId], references: [id])
+  
+  lessons Lesson[]
+}
+
+// جدول جلسات (ویدیوها)
+model Lesson {
+  id        String   @id @default(cuid())
+  title     String
+  videoUrl  String
+  quizTime  Int
+  duration  String?
+  resources Json?
+  status    String   @default("published") // <-- فیلد جدید
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  
+  quizzes   Quiz[]
+  attendances Attendance[]
+}
+// جدول سوالات آزمون (کوییز)
+model Quiz {
+  id         String   @id @default(cuid())
+  question   String
+  options    String[] 
+  correctIdx Int      
+  time       Int      // <-- این خط اضافه شود (زمان سوال به ثانیه)
+  
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  results QuizResult[]
+}
+
+// جدول حضور و غیاب
+model Attendance {
+  id        String   @id @default(cuid())
+  isPresent Boolean  @default(false)
+  watchTime Int      @default(0) 
+  date      DateTime @default(now())
+  
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, lessonId])
+}
+
+// جدول نتایج آزمون
+model QuizResult {
+  id        String   @id @default(cuid())
+  isCorrect Boolean
+  createdAt DateTime @default(now())
+  
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  quizId String
+  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, quizId])
+}
