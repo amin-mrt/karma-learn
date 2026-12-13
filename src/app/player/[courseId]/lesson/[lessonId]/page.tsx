@@ -323,7 +323,7 @@ export default function VideoPlayer() {
             )}
 
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex flex-col gap-2 z-30 transition-opacity duration-300 opacity-0 group-hover:opacity-100">
-              <div className="w-full bg-white/30 rounded-full h-1.5 cursor-pointer relative" onClick={handleSeek}>
+              <div className="w-full bg-white/30 rounded-full h-1.5 cursor-pointer relative" onClick={() => handleQuizAnswer(idx)}>
                 <div className="bg-indigo-500 h-1.5 rounded-full relative" style={{ width: `${progress}%` }}></div>
               </div>
 
